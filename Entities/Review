@@ -1,0 +1,41 @@
+{
+  "name": "Review",
+  "type": "object",
+  "properties": {
+    "bench_id": {
+      "type": "string",
+      "description": "ID del banco"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Nombre del usuario"
+    },
+    "rating": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Calificación general"
+    },
+    "comment": {
+      "type": "string",
+      "description": "Comentario de la reseña"
+    },
+    "photos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "URLs de fotos subidas"
+    },
+    "visit_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha de la visita"
+    }
+  },
+  "required": [
+    "bench_id",
+    "rating",
+    "comment"
+  ]
+}

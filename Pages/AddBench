@@ -1,0 +1,428 @@
+import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MapPin, Upload, Star, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+
+export default function AddBench() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [uploading, setUploading] = useState(false);
+
+  const [benchData, setBenchData] = useState({
+    name: "",
+    description: "",
+    address: "",
+    latitude: 0,
+    longitude: 0,
+    views_rating: 5,
+    privacy_rating: 5,
+    comfort_rating: 5,
+    atmosphere_rating: 5,
+    category: "romantic",
+    tags: [],
+    image_url: "",
+    best_time: ""
+  });
+
+  const [currentTag, setCurrentTag] = useState("");
+
+  const createBenchMutation = useMutation({
+    mutationFn: (data) => {
+      const overall_rating = (
+        data.views_rating +
+        data.privacy_rating +
+        data.comfort_rating +
+        data.atmosphere_rating
+      ) / 4;
+      return base44.entities.Bench.create({ ...data, overall_rating });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['benches'] });
+      navigate(createPageUrl("Explore"));
+    },
+  });
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setBenchData({ ...benchData, image_url: file_url });
+    } catch (error) {
+      console.error("Error uploading image:", error);
+    }
+    setUploading(false);
+  };
+
+  const handleAddTag = () => {
+    if (currentTag && !benchData.tags.includes(currentTag)) {
+      setBenchData({
+        ...benchData,
+        tags: [...benchData.tags, currentTag]
+      });
+      setCurrentTag("");
+    }
+  };
+
+  const handleRemoveTag = (tagToRemove) => {
+    setBenchData({
+      ...benchData,
+      tags: benchData.tags.filter(tag => tag !== tagToRemove)
+    });
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    createBenchMutation.mutate(benchData);
+  };
+
+  const categories = [
+    { value: "romantic", label: "Romántico" },
+    { value: "proposal", label: "Propuesta" },
+    { value: "picnic", label: "Picnic" },
+    { value: "sunset", label: "Atardecer" },
+    { value: "photography", label: "Fotografía" },
+    { value: "privacy", label: "Privacidad" },
+    { value: "panoramic", label: "Panorámico" },
+    { value: "urban", label: "Urbano" },
+    { value: "nature", label: "Naturaleza" }
+  ];
+
+  return (
+    <div className="min-h-screen py-12">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Button
+          variant="outline"
+          onClick={() => navigate(createPageUrl("Explore"))}
+          className="mb-6"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Volver
+        </Button>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-12"
+        >
+          <div className="w-16 h-16 bg-gradient-to-br from-blue-600 to-pink-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <MapPin className="w-8 h-8 text-white" />
+          </div>
+          <h1 className="text-4xl font-bold mb-4">
+            Agregar un <span className="bg-gradient-to-r from-blue-600 to-pink-600 bg-clip-text text-transparent">Nuevo Banco</span>
+          </h1>
+          <p className="text-xl text-gray-600">
+            Comparte tu lugar favorito con la comunidad
+          </p>
+        </motion.div>
+
+        <Card className="p-8 shadow-xl">
+          <form onSubmit={handleSubmit} className="space-y-8">
+            {/* Basic Info */}
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold flex items-center gap-2">
+                Información Básica
+              </h2>
+
+              <div>
+                <Label htmlFor="name">Nombre del Lugar *</Label>
+                <Input
+                  id="name"
+                  placeholder="Ej: Mirador del Atardecer"
+                  value={benchData.name}
+                  onChange={(e) => setBenchData({ ...benchData, name: e.target.value })}
+                  required
+                  className="mt-2"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="description">Descripción</Label>
+                <Textarea
+                  id="description"
+                  placeholder="Describe este lugar especial..."
+                  value={benchData.description}
+                  onChange={(e) => setBenchData({ ...benchData, description: e.target.value })}
+                  rows={4}
+                  className="mt-2"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="address">Dirección *</Label>
+                <Input
+                  id="address"
+                  placeholder="Ej: Parque Central, Madrid"
+                  value={benchData.address}
+                  onChange={(e) => setBenchData({ ...benchData, address: e.target.value })}
+                  required
+                  className="mt-2"
+                />
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-6">
+                <div>
+                  <Label htmlFor="latitude">Latitud *</Label>
+                  <Input
+                    id="latitude"
+                    type="number"
+                    step="any"
+                    placeholder="40.4168"
+                    value={benchData.latitude}
+                    onChange={(e) => setBenchData({ ...benchData, latitude: parseFloat(e.target.value) })}
+                    required
+                    className="mt-2"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="longitude">Longitud *</Label>
+                  <Input
+                    id="longitude"
+                    type="number"
+                    step="any"
+                    placeholder="-3.7038"
+                    value={benchData.longitude}
+                    onChange={(e) => setBenchData({ ...benchData, longitude: parseFloat(e.target.value) })}
+                    required
+                    className="mt-2"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="category">Categoría</Label>
+                <Select
+                  value={benchData.category}
+                  onValueChange={(value) => setBenchData({ ...benchData, category: value })}
+                >
+                  <SelectTrigger className="mt-2">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((cat) => (
+                      <SelectItem key={cat.value} value={cat.value}>
+                        {cat.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="best_time">Mejor momento para visitar</Label>
+                <Input
+                  id="best_time"
+                  placeholder="Ej: Atardecer entre 18:00-20:00"
+                  value={benchData.best_time}
+                  onChange={(e) => setBenchData({ ...benchData, best_time: e.target.value })}
+                  className="mt-2"
+                />
+              </div>
+            </div>
+
+            {/* Ratings */}
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold">Calificaciones</h2>
+
+              <div className="grid md:grid-cols-2 gap-6">
+                <div>
+                  <Label>Vistas (1-5)</Label>
+                  <div className="flex gap-2 mt-2">
+                    {[1, 2, 3, 4, 5].map((rating) => (
+                      <button
+                        key={rating}
+                        type="button"
+                        onClick={() => setBenchData({ ...benchData, views_rating: rating })}
+                        className="focus:outline-none"
+                      >
+                        <Star
+                          className={`w-8 h-8 ${
+                            rating <= benchData.views_rating
+                              ? "fill-orange-400 text-orange-400"
+                              : "text-gray-300"
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <Label>Privacidad (1-5)</Label>
+                  <div className="flex gap-2 mt-2">
+                    {[1, 2, 3, 4, 5].map((rating) => (
+                      <button
+                        key={rating}
+                        type="button"
+                        onClick={() => setBenchData({ ...benchData, privacy_rating: rating })}
+                        className="focus:outline-none"
+                      >
+                        <Star
+                          className={`w-8 h-8 ${
+                            rating <= benchData.privacy_rating
+                              ? "fill-purple-400 text-purple-400"
+                              : "text-gray-300"
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <Label>Comodidad (1-5)</Label>
+                  <div className="flex gap-2 mt-2">
+                    {[1, 2, 3, 4, 5].map((rating) => (
+                      <button
+                        key={rating}
+                        type="button"
+                        onClick={() => setBenchData({ ...benchData, comfort_rating: rating })}
+                        className="focus:outline-none"
+                      >
+                        <Star
+                          className={`w-8 h-8 ${
+                            rating <= benchData.comfort_rating
+                              ? "fill-green-400 text-green-400"
+                              : "text-gray-300"
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <Label>Atmósfera (1-5)</Label>
+                  <div className="flex gap-2 mt-2">
+                    {[1, 2, 3, 4, 5].map((rating) => (
+                      <button
+                        key={rating}
+                        type="button"
+                        onClick={() => setBenchData({ ...benchData, atmosphere_rating: rating })}
+                        className="focus:outline-none"
+                      >
+                        <Star
+                          className={`w-8 h-8 ${
+                            rating <= benchData.atmosphere_rating
+                              ? "fill-pink-400 text-pink-400"
+                              : "text-gray-300"
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Image Upload */}
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold">Imagen</h2>
+              <div className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-blue-500 transition-colors">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="hidden"
+                  id="image-upload"
+                />
+                <label htmlFor="image-upload" className="cursor-pointer">
+                  {benchData.image_url ? (
+                    <div>
+                      <img
+                        src={benchData.image_url}
+                        alt="Preview"
+                        className="max-h-64 mx-auto rounded-lg mb-4"
+                      />
+                      <p className="text-sm text-gray-600">Click para cambiar imagen</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                      <p className="text-gray-600 mb-2">
+                        {uploading ? "Subiendo..." : "Click para subir una imagen"}
+                      </p>
+                      <p className="text-sm text-gray-500">PNG, JPG hasta 10MB</p>
+                    </div>
+                  )}
+                </label>
+              </div>
+            </div>
+
+            {/* Tags */}
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold">Etiquetas</h2>
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Agregar etiqueta"
+                  value={currentTag}
+                  onChange={(e) => setCurrentTag(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
+                />
+                <Button type="button" onClick={handleAddTag} variant="outline">
+                  Agregar
+                </Button>
+              </div>
+              {benchData.tags.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {benchData.tags.map((tag, i) => (
+                    <span
+                      key={i}
+                      className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm flex items-center gap-2"
+                    >
+                      {tag}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveTag(tag)}
+                        className="hover:text-blue-900"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Submit */}
+            <div className="flex gap-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate(createPageUrl("Explore"))}
+                className="flex-1"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={createBenchMutation.isPending}
+                className="flex-1 bg-gradient-to-r from-blue-600 to-pink-600 hover:from-blue-700 hover:to-pink-700"
+              >
+                {createBenchMutation.isPending ? (
+                  "Guardando..."
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 mr-2" />
+                    Publicar Banco
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      </div>
+    </div>
+  );
+}

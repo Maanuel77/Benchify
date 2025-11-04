@@ -1,0 +1,97 @@
+{
+  "name": "Bench",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nombre del banco o ubicación"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descripción detallada del lugar"
+    },
+    "address": {
+      "type": "string",
+      "description": "Dirección del banco"
+    },
+    "latitude": {
+      "type": "number",
+      "description": "Latitud de la ubicación"
+    },
+    "longitude": {
+      "type": "number",
+      "description": "Longitud de la ubicación"
+    },
+    "views_rating": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Calificación de vistas (1-5)"
+    },
+    "privacy_rating": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Nivel de privacidad (1-5)"
+    },
+    "comfort_rating": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Comodidad y diseño (1-5)"
+    },
+    "atmosphere_rating": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Atmósfera general (1-5)"
+    },
+    "overall_rating": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Calificación promedio general"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "romantic",
+        "proposal",
+        "picnic",
+        "sunset",
+        "photography",
+        "privacy",
+        "panoramic",
+        "urban",
+        "nature"
+      ],
+      "description": "Categoría principal del banco"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Etiquetas adicionales"
+    },
+    "image_url": {
+      "type": "string",
+      "description": "URL de la imagen principal"
+    },
+    "review_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Número de reseñas"
+    },
+    "best_time": {
+      "type": "string",
+      "description": "Mejor momento para visitar"
+    }
+  },
+  "required": [
+    "name",
+    "address",
+    "latitude",
+    "longitude"
+  ]
+}

@@ -1,0 +1,230 @@
+import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  MapPin, Star, Eye, Lock, Armchair, Sparkles, 
+  Search, Heart, Camera, Sunrise, Mountain, Trees
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+
+export default function Explore() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+
+  const { data: benches, isLoading } = useQuery({
+    queryKey: ['benches'],
+    queryFn: () => base44.entities.Bench.list('-overall_rating'),
+    initialData: [],
+  });
+
+  const categories = [
+    { value: "all", label: "Todos", icon: MapPin },
+    { value: "romantic", label: "Romántico", icon: Heart },
+    { value: "sunset", label: "Atardecer", icon: Sunrise },
+    { value: "photography", label: "Fotografía", icon: Camera },
+    { value: "panoramic", label: "Panorámico", icon: Mountain },
+    { value: "nature", label: "Naturaleza", icon: Trees }
+  ];
+
+  const filteredBenches = benches.filter(bench => {
+    const matchesSearch = bench.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         bench.address?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCategory = selectedCategory === "all" || bench.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  const getCategoryColor = (category) => {
+    const colors = {
+      romantic: "from-pink-500 to-rose-500",
+      proposal: "from-purple-500 to-pink-500",
+      picnic: "from-green-500 to-teal-500",
+      sunset: "from-orange-500 to-red-500",
+      photography: "from-blue-500 to-purple-500",
+      privacy: "from-indigo-500 to-blue-500",
+      panoramic: "from-cyan-500 to-blue-500",
+      urban: "from-gray-500 to-slate-500",
+      nature: "from-green-600 to-emerald-600"
+    };
+    return colors[category] || "from-gray-500 to-gray-600";
+  };
+
+  return (
+    <div className="min-h-screen py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-12"
+        >
+          <h1 className="text-4xl md:text-5xl font-bold mb-4">
+            Explora <span className="bg-gradient-to-r from-blue-600 to-pink-600 bg-clip-text text-transparent">Bancos Únicos</span>
+          </h1>
+          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            Descubre los mejores lugares para tus momentos especiales
+          </p>
+        </motion.div>
+
+        {/* Search and Filters */}
+        <div className="mb-8 space-y-4">
+          <div className="relative max-w-2xl mx-auto">
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <Input
+              placeholder="Buscar por nombre o ubicación..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-12 py-6 text-lg rounded-2xl border-2 focus:border-blue-500 bg-white/80 backdrop-blur-sm"
+            />
+          </div>
+
+          <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-full">
+            <TabsList className="w-full justify-start overflow-x-auto flex-wrap h-auto bg-white/80 backdrop-blur-sm p-2 gap-2">
+              {categories.map((category) => {
+                const Icon = category.icon;
+                return (
+                  <TabsTrigger
+                    key={category.value}
+                    value={category.value}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-pink-600 data-[state=active]:text-white"
+                  >
+                    <Icon className="w-4 h-4" />
+                    {category.label}
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          </Tabs>
+        </div>
+
+        {/* Results Count */}
+        <div className="mb-6 text-center">
+          <p className="text-gray-600">
+            Se encontraron <span className="font-bold text-blue-600">{filteredBenches.length}</span> lugares
+          </p>
+        </div>
+
+        {/* Benches Grid */}
+        {isLoading ? (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[...Array(6)].map((_, i) => (
+              <Card key={i} className="h-96 animate-pulse bg-gray-200" />
+            ))}
+          </div>
+        ) : (
+          <AnimatePresence mode="popLayout">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredBenches.map((bench, index) => (
+                <motion.div
+                  key={bench.id}
+                  layout
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ delay: index * 0.05 }}
+                >
+                  <Link to={`${createPageUrl("BenchDetail")}?id=${bench.id}`}>
+                    <Card className="overflow-hidden hover:shadow-2xl transition-all duration-300 group cursor-pointer border-none bg-white">
+                      {/* Image */}
+                      <div className="relative h-56 overflow-hidden">
+                        <img
+                          src={bench.image_url || `https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=800&q=80`}
+                          alt={bench.name}
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                        
+                        {/* Category Badge */}
+                        <div className="absolute top-4 right-4">
+                          <Badge className={`bg-gradient-to-r ${getCategoryColor(bench.category)} text-white border-0 shadow-lg`}>
+                            {bench.category || "General"}
+                          </Badge>
+                        </div>
+
+                        {/* Rating */}
+                        <div className="absolute bottom-4 left-4 flex items-center gap-2 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5">
+                          <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                          <span className="font-bold text-sm">{bench.overall_rating?.toFixed(1) || "N/A"}</span>
+                        </div>
+                      </div>
+
+                      {/* Content */}
+                      <div className="p-6">
+                        <h3 className="text-xl font-bold mb-2 group-hover:text-blue-600 transition-colors line-clamp-1">
+                          {bench.name}
+                        </h3>
+                        <p className="text-gray-600 text-sm mb-4 flex items-center gap-2">
+                          <MapPin className="w-4 h-4 flex-shrink-0" />
+                          <span className="line-clamp-1">{bench.address}</span>
+                        </p>
+
+                        {/* Ratings Grid */}
+                        <div className="grid grid-cols-3 gap-3 mb-4">
+                          <div className="flex flex-col items-center gap-1 p-2 bg-orange-50 rounded-lg">
+                            <Eye className="w-4 h-4 text-orange-600" />
+                            <span className="text-xs font-medium text-gray-600">Vistas</span>
+                            <span className="text-sm font-bold">{bench.views_rating || "-"}</span>
+                          </div>
+                          <div className="flex flex-col items-center gap-1 p-2 bg-purple-50 rounded-lg">
+                            <Lock className="w-4 h-4 text-purple-600" />
+                            <span className="text-xs font-medium text-gray-600">Privacidad</span>
+                            <span className="text-sm font-bold">{bench.privacy_rating || "-"}</span>
+                          </div>
+                          <div className="flex flex-col items-center gap-1 p-2 bg-green-50 rounded-lg">
+                            <Armchair className="w-4 h-4 text-green-600" />
+                            <span className="text-xs font-medium text-gray-600">Comodidad</span>
+                            <span className="text-sm font-bold">{bench.comfort_rating || "-"}</span>
+                          </div>
+                        </div>
+
+                        {/* Tags */}
+                        {bench.tags && bench.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {bench.tags.slice(0, 3).map((tag, i) => (
+                              <Badge key={i} variant="secondary" className="text-xs">
+                                {tag}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </Card>
+                  </Link>
+                </motion.div>
+              ))}
+            </div>
+          </AnimatePresence>
+        )}
+
+        {/* Empty State */}
+        {!isLoading && filteredBenches.length === 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center py-20"
+          >
+            <div className="w-24 h-24 bg-gradient-to-br from-blue-100 to-pink-100 rounded-full flex items-center justify-center mx-auto mb-6">
+              <MapPin className="w-12 h-12 text-gray-400" />
+            </div>
+            <h3 className="text-2xl font-bold mb-2">No se encontraron bancos</h3>
+            <p className="text-gray-600 mb-6">
+              Intenta con otros términos de búsqueda o categorías
+            </p>
+            <Link to={createPageUrl("AddBench")}>
+              <Button className="bg-gradient-to-r from-blue-600 to-pink-600 hover:from-blue-700 hover:to-pink-700">
+                <Sparkles className="w-4 h-4 mr-2" />
+                Agregar Nuevo Banco
+              </Button>
+            </Link>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}
